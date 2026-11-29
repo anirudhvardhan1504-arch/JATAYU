@@ -618,7 +618,7 @@ export const DisasterActionPlanPanel: React.FC<DisasterActionPlanPanelProps> = (
 
           {/* Section 5: Evacuation Route Corridor Advice */}
           {actionPlan.evacuationRouteAdvice.recommendedRoute && (
-            <div className="p-6 bg-gradient-to-r from-emerald-950/70 via-charcoal/80 to-slate-950 border border-emerald-500/40 rounded-3xl space-y-4 shadow-[0_0_25px_rgba(0,217,154,0.15)]">
+            <div className="route-highlight p-6 border rounded-3xl space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase bg-emerald-500 text-slate-950 flex items-center gap-1.5 w-fit">
                   <Navigation className="w-3.5 h-3.5" />

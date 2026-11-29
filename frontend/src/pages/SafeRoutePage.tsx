@@ -819,9 +819,9 @@ export const SafeRoutePage: React.FC<SafeRoutePageProps> = ({ currentSector, ini
                 if (!safest || !safest.whyIsSafest) return null;
                 const score = (safest as any).safetyScore ?? Math.max(0, 100 - (safest.riskScore || 0));
                 return (
-                  <div className="p-4 bg-gradient-to-r from-emerald-950/90 via-emerald-900/50 to-slate-950 border-2 border-emerald-500/60 rounded-2xl shadow-[0_0_24px_rgba(0,217,154,0.25)] space-y-2 animate-in fade-in">
+                  <div className="route-highlight p-4 border rounded-2xl space-y-2 animate-in fade-in">
                     <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase bg-emerald-400 text-slate-950 shadow-[0_0_12px_#00D99A] flex items-center gap-1">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase bg-emerald-400 text-slate-950 route-highlight-label flex items-center gap-1">
                         <span>★</span> RECOMMENDED SAFEST ROUTE
                       </span>
                       <span className="text-[11px] font-mono text-emerald-300 font-bold">

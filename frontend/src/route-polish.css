@@ -1,0 +1,67 @@
+/* Route recommendations use the same calm surfaces as the surrounding workspace. */
+.app-root .app-shell .route-highlight {
+  --route-ink: #245849;
+  background: #edf5ef;
+  border-color: #bfd8cb;
+  color: #233f37;
+  box-shadow: none;
+  background-image: none;
+}
+.app-root .app-shell[data-theme=dark] .route-highlight {
+  --route-ink: #b8e1ce;
+  background: #203930;
+  border-color: #496a5b;
+  color: #e0ece6;
+}
+.app-root .app-shell .route-highlight :is([class*="text-emerald-"], .text-white) {
+  color: var(--route-ink) !important;
+}
+.app-root .app-shell .route-highlight-label {
+  background: #d5e9df !important;
+  color: #245849 !important;
+  box-shadow: none;
+}
+.app-root .app-shell[data-theme=dark] .route-highlight-label {
+  background: #345748 !important;
+  color: #d7eee2 !important;
+}
+.app-root .app-shell .route-highlight > .flex { flex-wrap: wrap; gap: 8px; }
+/* Input and submit button share one border and grow together, without overlap. */
+.app-root .globe-workspace .globe-search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid var(--globe-border);
+  border-radius: 9px;
+  background: var(--globe-surface);
+}
+.app-root .globe-workspace .globe-search-form:focus-within {
+  outline: 2px solid #6b9f8b;
+  outline-offset: 2px;
+}
+.app-root .globe-workspace .globe-search-input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  padding: 5px 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--globe-text) !important;
+  outline: none;
+  box-shadow: none;
+}
+.app-root .globe-workspace .globe-search-submit {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid var(--globe-border);
+  border-radius: 6px;
+  color: var(--globe-text);
+  background: transparent;
+}
+.app-root .globe-workspace .globe-search-submit:hover { background: #d9e9e1; }
+.app-root .app-shell[data-theme=dark] .globe-workspace .globe-search-submit:hover { background: #345748; }

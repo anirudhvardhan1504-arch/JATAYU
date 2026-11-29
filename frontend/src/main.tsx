@@ -15,3 +15,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 import './language-layout.css';
 
 import './color-theme.css';
+
+import './route-polish.css';

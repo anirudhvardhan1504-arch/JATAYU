@@ -1203,8 +1203,8 @@ ${selectedCyclone.track
 
           {/* Center: Search City & Coordinates Bar */}
           <div className="relative flex-1 max-w-xs sm:max-w-sm mx-auto">
-            <form onSubmit={handleSearchSubmit} className="relative w-full">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <form onSubmit={handleSearchSubmit} className="globe-search-form">
+              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -1213,12 +1213,12 @@ ${selectedCyclone.track
                   if (searchResults.length > 0) setShowSearchDropdown(true);
                 }}
                 aria-label="Search the 3D globe" placeholder="Search city or coordinates..."
-                className="w-full pl-8 pr-16 py-1 bg-slate-950/80 border border-slate-700 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-sans transition-colors"
+                className="globe-search-input text-xs font-sans"
               />
               <button
                 type="submit"
                 disabled={isSearching}
-                className="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-cyan-300 rounded border border-slate-700 font-semibold"
+                className="globe-search-submit text-[10px] font-mono font-semibold"
               >
                 {isSearching ? '...' : 'FIND'}
               </button>

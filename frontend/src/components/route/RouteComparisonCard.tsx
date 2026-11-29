@@ -139,7 +139,7 @@ export const RouteComparisonCard: React.FC<RouteComparisonCardProps> = ({
 
       {/* Why This Is The Safest Route */}
       {route.whyIsSafest && (
-        <div className="mb-3 p-3 bg-gradient-to-r from-emerald-950/80 via-obsidian/90 to-emerald-950/60 border border-emerald-500/50 rounded-xl text-xs space-y-1.5 shadow-[0_0_15px_rgba(0,217,154,0.2)]">
+        <div className="route-highlight mb-3 p-3 border rounded-xl text-xs space-y-1.5">
           <div className="font-bold font-mono text-[10px] text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Why This Is The Safest Corridor</span>
