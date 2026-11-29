@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
+import { WeatherService } from '../services/weather.service.js';
 import { app } from '../app.js';
 import { multiHazardService } from '../services/hazards/multi-hazard.service.js';
 import { earthquakeHazardEngine } from '../services/hazards/earthquake-hazard.engine.js';
@@ -14,6 +15,30 @@ import { terrainService } from '../services/terrain.service.js';
 import { AdminService } from '../services/admin.service.js';
 
 describe('Multi-Hazard Architecture & Engines (Phase P2)', () => {
+  beforeEach(() => {
+    // Fixed weather and elevation inputs keep engine assertions independent of live APIs.
+    vi.spyOn(WeatherService.prototype, 'getCurrentWeather').mockResolvedValue({
+      temperatureC: 42, relativeHumidityPercent: 50, windSpeedKmh: 70,
+      windGustsKmh: 95, surfacePressureHpa: 990, precipitationMm: 5,
+      soilMoisture0To7cm: 0.2,
+    } as any);
+    const originalFetch = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, options) => {
+      const url = String(input);
+      if (url.includes('/v1/elevation?')) {
+        const latitude = Number(new URL(url).searchParams.get('latitude')?.split(',')[4]);
+        const elevations = latitude > 30
+          ? [1800, 1900, 2000, 1900, 2100, 2300, 2200, 2400, 2600]
+          : latitude < 12
+          ? [500, 650, 800, 650, 800, 950, 800, 950, 1100]
+          : [500, 501, 502, 501, 502, 503, 502, 503, 504];
+        return Promise.resolve(new Response(JSON.stringify({ elevation: elevations }), { status: 200 }));
+      }
+      return originalFetch(input, options);
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
   it('evaluates all 11 hazards in summary without unscientific composite score averaging', async () => {
     const summary = await multiHazardService.evaluateAllHazards(
       17.385,

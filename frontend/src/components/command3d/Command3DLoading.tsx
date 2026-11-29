@@ -15,12 +15,12 @@ export const Command3DLoading: React.FC = () => {
         Loading 3D Command Module
       </h3>
       <p className="text-xs text-slate-400 font-sans max-w-sm text-center mb-4">
-        Asynchronously mounting Cesium 3D geospatial engine and ESRI World Imagery terrain assets...
+        Preparing the globe and map imagery...
       </p>
 
       <div className="flex items-center gap-2 text-[11px] font-mono text-amber-400/90 bg-navy-900 px-3 py-1.5 rounded border border-navy-800">
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        <span>INITIALIZING WEBGL2 SHADER PIPELINE</span>
+        <span>Loading map</span>
       </div>
     </div>
   );

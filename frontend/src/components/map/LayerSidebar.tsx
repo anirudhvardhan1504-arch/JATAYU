@@ -147,9 +147,9 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
   onToggleFacilities,
   className = '',
 }) => {
-  if (!isOpen) return null;
-
   const [expandedSection, setExpandedSection] = useState<'A' | 'B' | 'C' | 'ALL'>('ALL');
+
+  if (!isOpen) return null;
 
   const toggleSection = (section: 'A' | 'B' | 'C') => {
     if (expandedSection === section) setExpandedSection('ALL');

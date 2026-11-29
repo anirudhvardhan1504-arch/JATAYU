@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SmsAlertsPage } from '../pages/SmsAlertsPage';
 import { LanguageProvider } from '../context/LanguageContext';
+import { AuthContext, AuthContextValue } from '../context/AuthContext';
 import * as smsService from '../services/sms';
 
 vi.mock('../services/sms');
+const responder = { user: { id: 'test-responder', role: 'RESPONDER' }, permissions: [], hasPermission: () => true } as unknown as AuthContextValue;
 
 describe('SmsAlertsPage Component Tests', () => {
   beforeEach(() => {
@@ -88,13 +90,13 @@ describe('SmsAlertsPage Component Tests', () => {
 
   it('1. renders header, metric cards, and 4-stage warning triggers', async () => {
     render(
-      <LanguageProvider>
+      <AuthContext.Provider value={responder}><LanguageProvider>
         <SmsAlertsPage />
-      </LanguageProvider>
+      </LanguageProvider></AuthContext.Provider>
     );
 
     expect(
-      screen.getByText(/Emergency SMS Broadcast & Cyclone Early Warning Console/i)
+      screen.getByText(/Emergency SMS Console/i)
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -129,13 +131,15 @@ describe('SmsAlertsPage Component Tests', () => {
     });
 
     render(
-      <LanguageProvider>
+      <AuthContext.Provider value={responder}><LanguageProvider>
         <SmsAlertsPage />
-      </LanguageProvider>
+      </LanguageProvider></AuthContext.Provider>
     );
 
     const btn72h = await screen.findByRole('button', { name: /Send 72h Early Watch/i });
     fireEvent.click(btn72h);
+    expect(smsService.triggerCycloneStage).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm & Send SMS/i }));
 
     await waitFor(() => {
       expect(smsService.triggerCycloneStage).toHaveBeenCalledWith(
@@ -165,9 +169,9 @@ describe('SmsAlertsPage Component Tests', () => {
     });
 
     render(
-      <LanguageProvider>
+      <AuthContext.Provider value={responder}><LanguageProvider>
         <SmsAlertsPage />
-      </LanguageProvider>
+      </LanguageProvider></AuthContext.Provider>
     );
 
     // Verify Direct SMS section rendered
@@ -178,6 +182,8 @@ describe('SmsAlertsPage Component Tests', () => {
 
     const sendBtn = await screen.findByRole('button', { name: /Send Message/i });
     fireEvent.click(sendBtn);
+    expect(smsService.sendDirectSms).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm & Send SMS/i }));
 
     await waitFor(() => {
       expect(smsService.sendDirectSms).toHaveBeenCalledWith(

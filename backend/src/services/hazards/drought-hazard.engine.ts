@@ -23,7 +23,6 @@ export class DroughtHazardEngine implements IHazardEngine {
     const validUntil = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
 
     const soilMoisture = (weather.soilMoisture0To7cm as number) || 0.20;
-    const currentPrecip = weather.precipitationMm || 0;
 
     // Fetch actual measured past 30-day precipitation history from Open-Meteo archive/forecast
     const measured30dPrecipMm = await this.fetchPast30DaysRainfall(location.latitude, location.longitude);
@@ -54,24 +53,19 @@ export class DroughtHazardEngine implements IHazardEngine {
 
     // Classification criteria combining meteorological rainfall deficiency and agricultural soil moisture
     let severity: HazardSeverity = 'LOW';
-    let droughtCategory = 'NORMAL_HYDROLOGICAL_STATUS';
     let hazardScore = 10;
 
     if (!isSuppressedDueToDrySeason && departurePercent <= -60 && soilMoisture < 0.15) {
       severity = 'CRITICAL';
-      droughtCategory = 'SEVERE_METEOROLOGICAL_AND_AGRICULTURAL_DROUGHT';
       hazardScore = 85;
     } else if (!isSuppressedDueToDrySeason && departurePercent <= -40 || (soilMoisture < 0.14 && measured30dPrecipMm < 5)) {
       severity = 'HIGH';
-      droughtCategory = 'MODERATE_DROUGHT_STRESS';
       hazardScore = 65;
     } else if (!isSuppressedDueToDrySeason && (departurePercent <= -20 || soilMoisture < 0.20)) {
       severity = 'ELEVATED';
-      droughtCategory = 'DEFICIENT_PRECIPITATION_WATCH';
       hazardScore = 45;
     } else if (soilMoisture < 0.22) {
       severity = 'GUARDED';
-      droughtCategory = 'MILD_SOIL_MOISTURE_DEFICIT';
       hazardScore = 25;
     }
 

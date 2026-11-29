@@ -37,8 +37,7 @@ export default defineConfig(({ mode }) => {
     cesiumDeferredLoaderPlugin(),
   ],
   optimizeDeps: {
-    include: ['react', 'react-dom', 'lucide-react', 'maplibre-gl'],
-    exclude: ['cesium'],
+    include: ['react', 'react-dom', 'lucide-react', 'maplibre-gl', 'cesium'],
   },
   server: {
     port: 3000,

@@ -1,12 +1,40 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import request from 'supertest';
 import { app } from '../app.js';
 import { SmsService } from '../services/sms.service.js';
-import { SmsStore } from '../services/sms-store.js';
+import { getSharedUserStore } from '../auth/defaultStore.js';
+import { createTokenService } from '../auth/tokens.js';
+import { config } from '../config.js';
+
+vi.mock('../auth/defaultStore.js', async () => {
+  const { createPersistentUserStore } = await import('../auth/userStore.js');
+  const store = createPersistentUserStore();
+  return { getSharedUserStore: () => store };
+});
+vi.mock('../services/sms-store.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../services/sms-store.js')>();
+  return { SmsStore: class extends original.SmsStore { constructor() { super(':memory:'); } } };
+});
+let adminToken: string;
+beforeAll(async () => {
+  // Exercise real authentication and routes, with isolated state and no telecom traffic.
+  vi.spyOn(SmsService.prototype, 'sendRealSms').mockImplementation(async (phone) => ({
+    success: true, provider: 'TELECOM_SIMULATOR', phone: phone.replace(/\s/g, ''), status: 'DELIVERED',
+  }));
+  const store = getSharedUserStore();
+  const registered = await store.registerUser({ username: 'sms_test_admin', password: 'SmsTestPassword2026!' });
+  const admin = store.assignUserRole({ targetUserId: registered.id, newRole: 'ADMIN', authorizedByRole: 'ADMIN' });
+  adminToken = createTokenService({ secret: config.auth.jwtSecret }).sign({ sub: admin.id, role: 'ADMIN', rv: admin.roleVersion });
+});
 
 describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
-  it('1. retrieves registered subscribers with seed coastal contacts', async () => {
+  it('rejects anonymous requests before accessing subscriber data', async () => {
     const res = await request(app).get('/api/sms/subscribers');
+    expect(res.status).toBe(401);
+  });
+
+  it('1. retrieves registered subscribers with seed coastal contacts', async () => {
+    const res = await request(app).get('/api/sms/subscribers').set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.subscribers.length).toBeGreaterThanOrEqual(4);
 
@@ -16,7 +44,7 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
   });
 
   it('2. adds a new citizen subscriber and prevents duplicates or missing fields', async () => {
-    const res = await request(app).post('/api/sms/subscribers').send({
+    const res = await request(app).post('/api/sms/subscribers').set('Authorization', `Bearer ${adminToken}`).send({
       name: 'Hackathon Judge Demo',
       phone: '+91 91234 56789',
       district: 'Chennai',
@@ -28,14 +56,14 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
     expect(res.body.subscriber.id).toBeDefined();
 
     // Verify retrieval
-    const listRes = await request(app).get('/api/sms/subscribers');
+    const listRes = await request(app).get('/api/sms/subscribers').set('Authorization', `Bearer ${adminToken}`);
     const added = listRes.body.subscribers.find((s: any) => s.phone === '+91 91234 56789');
     expect(added).toBeDefined();
   });
 
   it('3. triggers a 72-hour Pre-Cyclone Watch broadcast with multilingual messages', async () => {
     const res = await request(app)
-      .post('/api/sms/trigger-cyclone-stage')
+      .post('/api/sms/trigger-cyclone-stage').set('Authorization', `Bearer ${adminToken}`)
       .send({
         stage: 'PRE_WATCH_72H',
         cycloneName: 'Cyclone Sagar-01',
@@ -49,7 +77,7 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
     expect(res.body.broadcast.deliveredCount).toBeGreaterThanOrEqual(3);
 
     // Verify recent deliveries recorded
-    const delivRes = await request(app).get('/api/sms/recent-deliveries');
+    const delivRes = await request(app).get('/api/sms/recent-deliveries').set('Authorization', `Bearer ${adminToken}`);
     expect(delivRes.status).toBe(200);
     expect(delivRes.body.deliveries.length).toBeGreaterThanOrEqual(1);
 
@@ -60,7 +88,7 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
 
   it('4. triggers a 24-hour Cyclone Warning broadcast with evacuation orders', async () => {
     const res = await request(app)
-      .post('/api/sms/trigger-cyclone-stage')
+      .post('/api/sms/trigger-cyclone-stage').set('Authorization', `Bearer ${adminToken}`)
       .send({
         stage: 'WARNING_24H',
         cycloneName: 'Cyclone Michaung-II',
@@ -74,7 +102,7 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
   });
 
   it('5. returns correct stats and watcher controls', async () => {
-    const statsRes = await request(app).get('/api/sms/stats');
+    const statsRes = await request(app).get('/api/sms/stats').set('Authorization', `Bearer ${adminToken}`);
     expect(statsRes.status).toBe(200);
     expect(statsRes.body.totalSubscribers).toBeGreaterThanOrEqual(5);
     expect(statsRes.body.totalBroadcasts).toBeGreaterThanOrEqual(2);
@@ -83,7 +111,7 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
 
   it('6. dispatches direct SMS to a real phone number with status and delivery record', async () => {
     const directRes = await request(app)
-      .post('/api/sms/send-direct')
+      .post('/api/sms/send-direct').set('Authorization', `Bearer ${adminToken}`)
       .send({
         phone: '+91 98765 43210',
         recipientName: 'Officer In Charge',
@@ -100,22 +128,22 @@ describe('JATAYU Cyclone Early Warning & SMS Broadcast Tests', () => {
     expect(directRes.body.delivery.message).toContain('తీరప్రాంత ప్రజలు');
 
     // Reject empty phone or empty message
-    const emptyRes = await request(app).post('/api/sms/send-direct').send({ phone: '', message: '' });
+    const emptyRes = await request(app).post('/api/sms/send-direct').set('Authorization', `Bearer ${adminToken}`).send({ phone: '', message: '' });
     expect(emptyRes.status).toBe(400);
   });
 
   it('7. queries carrier gateway status and updates runtime credentials', async () => {
-    const statusRes = await request(app).get('/api/sms/gateway-status');
+    const statusRes = await request(app).get('/api/sms/gateway-status').set('Authorization', `Bearer ${adminToken}`);
     expect(statusRes.status).toBe(200);
     expect(statusRes.body.activeProvider).toBeDefined();
 
     const configRes = await request(app)
-      .post('/api/sms/gateway-config')
+      .post('/api/sms/gateway-config').set('Authorization', `Bearer ${adminToken}`)
       .send({
-        fast2SmsApiKey: 'test_demo_key_12345',
+        textbeeApiKey: 'test_demo_key_12345', textbeeDeviceId: 'test-device',
       });
 
     expect(configRes.status).toBe(200);
-    expect(configRes.body.status.hasFast2Sms).toBe(true);
+    expect(configRes.body.status.hasTextBee).toBe(true);
   });
 });

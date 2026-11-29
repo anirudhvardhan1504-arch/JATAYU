@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { getRainViewerTimeline } from '../services/radar';
 import { AuthProvider } from '../context/AuthContext';
 import { Command3DView } from '../components/command3d/Command3DView';
 import { Command3DLoading } from '../components/command3d/Command3DLoading';
+
+vi.mock('../services/radar', () => ({ getRainViewerTimeline: vi.fn() }));
 
 // Mocks for Cesium
 const mockDestroy = vi.fn();
@@ -54,6 +57,7 @@ describe('4. Cesium 3D Command Module Lifecycle & WebGL Isolation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     shouldViewerThrow = false;
+    vi.mocked(getRainViewerTimeline).mockResolvedValue(null);
 
     // Mock successful backend sectors and globe context
     global.fetch = vi.fn().mockImplementation((url: string) => {
@@ -110,7 +114,7 @@ describe('4. Cesium 3D Command Module Lifecycle & WebGL Isolation', () => {
   it('renders Command3DLoading suspense state correctly', () => {
     render(<Command3DLoading />);
     expect(screen.getByText('Loading 3D Command Module')).toBeInTheDocument();
-    expect(screen.getByText(/Asynchronously mounting Cesium 3D geospatial engine/i)).toBeInTheDocument();
+    expect(screen.getByText(/Preparing the globe and map imagery/i)).toBeInTheDocument();
   });
 
   it('initializes Cesium with default ESRI satellite imagery and required attribution', async () => {
@@ -127,7 +131,7 @@ describe('4. Cesium 3D Command Module Lifecycle & WebGL Isolation', () => {
 
     expect(screen.getByText(/3D EARTH — WEATHER EXPLORER/i)).toBeInTheDocument();
     expect(screen.getByText('ESRI SATELLITE')).toBeInTheDocument();
-    expect(screen.getByText('CARTO DARK')).toBeInTheDocument();
+    expect(screen.queryByText('CARTO DARK')).not.toBeInTheDocument();
 
     // Required attribution
     expect(screen.getByText(/Tiles © Esri — Source: Esri/i)).toBeInTheDocument();
@@ -137,7 +141,7 @@ describe('4. Cesium 3D Command Module Lifecycle & WebGL Isolation', () => {
     expect(mockSetView).toHaveBeenCalledTimes(1);
   });
 
-  it('switches imagery provider when user clicks CARTO DARK', async () => {
+  it('switches imagery provider when user chooses an available dark basemap', async () => {
     render(
       <AuthProvider>
         <Command3DView
@@ -147,11 +151,38 @@ describe('4. Cesium 3D Command Module Lifecycle & WebGL Isolation', () => {
       </AuthProvider>
     );
 
-    fireEvent.click(screen.getByText('CARTO DARK'));
+    fireEvent.click(screen.getByTitle('Toggle Map Layers'));
+    fireEvent.click(screen.getByText('ESRI DARK'));
 
     // Removal of prior layers and addition of Carto Dark provider
     expect(mockRemoveAll).toHaveBeenCalled();
     expect(mockAddImageryProvider).toHaveBeenCalledTimes(2);
+  });
+
+
+  it('hides unavailable and unimplemented overlays while preserving the globe and working basemaps', async () => {
+    render(<AuthProvider><Command3DView selectedLocation={{ name: 'Mumbai', lat: 19, lon: 72 }} onReturnTo2D={vi.fn()} /></AuthProvider>);
+    fireEvent.click(screen.getByTitle('Toggle Map Layers'));
+    expect(screen.queryByText('Rainfall Accumulation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Wind Streamlines')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cesium 3D Terrain')).not.toBeInTheDocument();
+    expect(screen.queryByText('Doppler Radar Mosaic')).not.toBeInTheDocument();
+    expect(screen.getByText('OPENSTREETMAP')).toBeInTheDocument();
+    expect(screen.getByText('NASA Satellite Imagery')).toBeInTheDocument();
+    expect(screen.queryByText('PROVIDER READINESS')).not.toBeInTheDocument();
+  });
+
+
+  it('offers radar when its metadata contains usable frames', async () => {
+    vi.mocked(getRainViewerTimeline).mockResolvedValue({
+      radarFrames: [{ time: 1700000000, path: '/radar/test', tileUrl: 'https://example.com/{z}/{x}/{y}.png', label: 'Radar', relativeTime: 'Now' }],
+      satelliteFrames: [], satelliteAvailable: false, host: 'https://example.com', generated: 1700000000, sourceAttribution: 'RainViewer',
+    });
+    render(<AuthProvider><Command3DView selectedLocation={{ name: 'Mumbai', lat: 19, lon: 72 }} onReturnTo2D={vi.fn()} /></AuthProvider>);
+    fireEvent.click(screen.getByTitle('Toggle Map Layers'));
+    await waitFor(() => expect(screen.getByText('Doppler Radar Mosaic')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Doppler Radar Mosaic'));
+    expect(screen.getByText('10-65 dBZ')).toBeInTheDocument();
   });
 
   it('destroys Cesium viewer on unmount to prevent WebGL leaks and resource contention', () => {

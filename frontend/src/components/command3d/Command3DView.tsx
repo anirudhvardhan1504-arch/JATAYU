@@ -24,7 +24,6 @@ import {
   ChevronRight,
   ChevronLeft,
   Search,
-  Wind,
   ShieldAlert,
   Compass,
   CheckCircle,
@@ -120,8 +119,9 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
   const [activeImagery, setActiveImagery] = useState<ImageryProviderType>('esri');
   const [cloudsEnabled, setCloudsEnabled] = useState<boolean>(false);
   const [radarEnabled, setRadarEnabled] = useState<boolean>(false);
-  const [precipEnabled, setPrecipEnabled] = useState<boolean>(false);
+  const [cloudsAvailable, setCloudsAvailable] = useState(true);
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
+  const [terrainAvailable, setTerrainAvailable] = useState(Boolean(ionAccessToken));
   const [terrainEnabled, setTerrainEnabled] = useState<boolean>(Boolean(ionAccessToken));
   const [cycloneTrackEnabled, setCycloneTrackEnabled] = useState<boolean>(true);
 
@@ -393,9 +393,16 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
             requestWaterMask: true,
           });
         } catch (terrErr) {
-          console.warn('Failed to construct Cesium World Terrain:', terrErr);
+          setTerrainAvailable(false);
+          setTerrainEnabled(false);
+          console.warn('Failed to construct Cesium World Terrain');
         }
       }
+
+      terrainInstance?.errorEvent?.addEventListener(() => {
+        setTerrainAvailable(false);
+        setTerrainEnabled(false);
+      });
 
       viewer = new Cesium.Viewer(containerRef.current, {
         baseLayer: false,
@@ -550,6 +557,10 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
             requestVertexNormals: true,
             requestWaterMask: true,
           });
+          terrain.errorEvent?.addEventListener(() => {
+            setTerrainAvailable(false);
+            setTerrainEnabled(false);
+          });
           viewer.scene.setTerrain(terrain);
         }
         if (viewer.scene.globe) {
@@ -566,7 +577,9 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
         }
       }
     } catch (e) {
-      console.warn('Terrain toggle error:', e);
+      setTerrainAvailable(false);
+      setTerrainEnabled(false);
+      console.warn('Terrain unavailable; using flat globe');
     }
   }, [terrainEnabled]);
 
@@ -622,12 +635,16 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
       try {
         const dateStr = selectedCyclone?.bulletinTime
           ? selectedCyclone.bulletinTime.split('T')[0]
-          : '2023-12-04';
+          : new Date(Date.now() - 86400000).toISOString().split('T')[0];
         const url = `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/${dateStr}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`;
         const provider = new Cesium.UrlTemplateImageryProvider({
           url,
           maximumLevel: 9,
           credit: Cesium.Credit ? new Cesium.Credit('Imagery © NASA GIBS / EOSDIS') : ('Imagery © NASA GIBS / EOSDIS' as any),
+        });
+        provider.errorEvent?.addEventListener(() => {
+          setCloudsAvailable(false);
+          setCloudsEnabled(false);
         });
         const layer = viewer.imageryLayers.addImageryProvider(provider);
         if (layer) {
@@ -635,7 +652,9 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
         }
         cloudsLayerRef.current = layer || null;
       } catch (e) {
-        console.warn('Failed to load NASA GIBS cloud layer:', e);
+        setCloudsAvailable(false);
+        setCloudsEnabled(false);
+        console.warn('Failed to load NASA GIBS cloud layer');
       }
     }
   }, [cloudsEnabled, selectedCyclone]);
@@ -661,6 +680,11 @@ export const Command3DView: React.FC<Command3DViewProps> = ({
           url: frame.tileUrl,
           maximumLevel: 19,
           credit: Cesium.Credit ? new Cesium.Credit('Radar © RainViewer') : ('Radar © RainViewer' as any),
+        });
+        provider.errorEvent?.addEventListener(() => {
+          setRadarEnabled(false);
+          setRadarFrames([]);
+          setIsPlaying(false);
         });
         const layer = viewer.imageryLayers.addImageryProvider(provider);
         if (layer) {
@@ -1147,7 +1171,7 @@ ${selectedCyclone.track
 
       {/* Floating Tactical Overlay System */}
       <div className="globe-overlay absolute inset-0 pointer-events-none flex flex-col justify-between p-3 sm:p-4 overflow-hidden z-10">
-        
+
         {/* Top Intelligence & Search Header Bar (Zoom Earth Style) */}
         <div className="globe-topbar pointer-events-auto flex items-center justify-between gap-2.5 flex-wrap bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 shadow-2xl">
           {/* Left Brand & Return */}
@@ -1248,7 +1272,7 @@ ${selectedCyclone.track
               >
                 ESRI SATELLITE
               </button>
-              <button
+              {cartoApiKey && <button
                 onClick={() => setActiveImagery('carto_dark')}
                 className={`px-2 py-1 text-[11px] font-mono rounded transition-colors ${
                   activeImagery === 'carto_dark'
@@ -1258,54 +1282,16 @@ ${selectedCyclone.track
                 title="CartoDB Dark Matter"
               >
                 CARTO DARK
-              </button>
+              </button>}
             </div>
 
-            {/* Quick Zoom In / Zoom Out in Topbar */}
-            <div className="flex items-center gap-1 bg-slate-950/80 border border-slate-700/80 rounded-lg p-0.5 ml-1">
-              <button
-                onClick={() => handleZoom('in')}
-                className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded text-xs font-mono font-bold flex items-center gap-1 transition-colors"
-                title="Zoom In (+)"
-                aria-label="Zoom In"
-              >
-                <ZoomIn className="w-3.5 h-3.5 text-cyan-400" />
-                <span>+</span>
-              </button>
-              <button
-                onClick={() => handleZoom('out')}
-                className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded text-xs font-mono font-bold flex items-center gap-1 transition-colors"
-                title="Zoom Out (-)"
-                aria-label="Zoom Out"
-              >
-                <ZoomOut className="w-3.5 h-3.5 text-cyan-400" />
-                <span>-</span>
-              </button>
-            </div>
+
           </div>
         </div>
 
-        {/* CARTO Unauthenticated Watermark Alert */}
-        {activeImagery === 'carto_dark' && IMAGERY_CONFIGS.carto_dark.watermarked && (
-          <div className="pointer-events-auto bg-amber-950/90 backdrop-blur-md border border-amber-600/80 rounded-xl px-3.5 py-2 text-xs font-mono text-amber-200 flex items-center justify-between shadow-2xl my-1">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 animate-pulse" />
-              <span>
-                <strong>PROVIDER WATERMARK NOTICE:</strong> CARTO unauthenticated raster tiles display 'API KEY REQUIRED'. To render crisp unwatermarked dark tiles, set <code>VITE_CARTO_API_KEY</code> in <code>.env</code> or switch to <strong>ESRI SATELLITE</strong> / <strong>ESRI DARK</strong>.
-              </span>
-            </div>
-            <button
-              onClick={() => setActiveImagery('esri')}
-              className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded text-[10px] uppercase font-mono ml-3 flex-shrink-0 transition-colors"
-            >
-              SWITCH TO ESRI SATELLITE
-            </button>
-          </div>
-        )}
-
         {/* Middle Viewport Layer Controls & Storm Information Panel */}
         <div className="globe-panels flex items-start justify-between gap-4 my-auto overflow-hidden pointer-events-none relative z-10 w-full">
-          
+
           {/* Left: Collapsible Map Layers Panel (Zoom Earth Style) */}
           <div className="pointer-events-auto flex flex-col items-start gap-2">
             <button
@@ -1324,11 +1310,11 @@ ${selectedCyclone.track
 
             {isLayersOpen && (
               <div className="w-72 bg-slate-950/95 backdrop-blur-xl border border-slate-800 rounded-2xl p-3.5 text-xs font-mono shadow-2xl space-y-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
-                
+
                 {/* 1. Base Map Category */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    <span>1. Base Map</span>
+                    <span>Base map</span>
                     <span className="text-[9px] text-cyan-400">GLOBAL TILES</span>
                   </div>
 
@@ -1357,7 +1343,7 @@ ${selectedCyclone.track
                       <div className="text-[8px] text-slate-500 mt-0.5">Gray Canvas</div>
                     </button>
 
-                    <button
+                    {cartoApiKey && <button
                       onClick={() => setActiveImagery('carto_dark')}
                       className={`p-2 rounded-xl text-left border transition-all ${
                         activeImagery === 'carto_dark'
@@ -1367,7 +1353,7 @@ ${selectedCyclone.track
                     >
                       <div className="text-[10px] font-bold">CARTO DARK</div>
                       <div className="text-[8px] text-slate-500 mt-0.5">Tactical Night</div>
-                    </button>
+                    </button>}
 
                     <button
                       onClick={() => setActiveImagery('osm')}
@@ -1386,12 +1372,13 @@ ${selectedCyclone.track
                 {/* 2. Weather Category */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-850">
                   <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    <span>2. Weather</span>
+                    <span>Weather</span>
                     <span className="text-[9px] text-cyan-400">IMD & NASA</span>
                   </div>
 
                   {/* Doppler Radar */}
-                  <button
+                  {radarFrames.length > 0 && <button
+
                     onClick={() => setRadarEnabled(!radarEnabled)}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition-all ${
                       radarEnabled
@@ -1410,10 +1397,11 @@ ${selectedCyclone.track
                     }`}>
                       {radarEnabled ? '10-65 dBZ' : 'OFF'}
                     </span>
-                  </button>
+                  </button>}
 
                   {/* Satellite Clouds */}
-                  <button
+                  {cloudsAvailable && <button
+
                     onClick={() => setCloudsEnabled(!cloudsEnabled)}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition-all ${
                       cloudsEnabled
@@ -1423,53 +1411,23 @@ ${selectedCyclone.track
                   >
                     <div className="flex items-center gap-2">
                       <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>NASA Satellite Clouds</span>
+                      <span>NASA Satellite Imagery</span>
                     </div>
                     <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${
                       cloudsEnabled
                         ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                         : 'bg-slate-800 text-slate-400'
                     }`}>
-                      {cloudsEnabled ? 'LIVE MODIS' : 'OFF'}
+                      {cloudsEnabled ? 'DAILY MODIS' : 'OFF'}
                     </span>
-                  </button>
+                  </button>}
 
-                  {/* Rainfall Accumulation */}
-                  <button
-                    onClick={() => setPrecipEnabled(!precipEnabled)}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition-all ${
-                      precipEnabled
-                        ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/60 font-semibold'
-                        : 'bg-slate-900/60 text-slate-400 border-slate-850 hover:text-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <CloudRain className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Rainfall Accumulation</span>
-                    </div>
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${
-                      precipEnabled ? 'bg-indigo-950 text-indigo-300 border border-indigo-800' : 'bg-slate-800 text-slate-400'
-                    }`}>
-                      {precipEnabled ? 'ACTIVE' : 'OFF'}
-                    </span>
-                  </button>
-
-                  {/* Wind Velocity (Honest Status) */}
-                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-900/40 border border-slate-850 text-slate-400 opacity-80">
-                    <div className="flex items-center gap-2">
-                      <Wind className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Wind Streamlines</span>
-                    </div>
-                    <span className="text-[8px] font-mono px-1 py-0.5 rounded bg-slate-800 text-slate-400">
-                      ON 2D WEATHER MAP
-                    </span>
-                  </div>
                 </div>
 
-                {/* 3. Terrain Category */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-850">
+                {/* Terrain requires a configured provider. */}
+                {terrainAvailable && <div className="space-y-1.5 pt-2 border-t border-slate-850">
                   <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    <span>3. Terrain</span>
+                    <span>Terrain</span>
                     <span className="text-[9px] text-cyan-400">CESIUM ION</span>
                   </div>
 
@@ -1499,12 +1457,12 @@ ${selectedCyclone.track
                       {!ionAccessToken ? 'NO TOKEN' : terrainEnabled ? '3D MESH' : 'FLAT'}
                     </span>
                   </button>
-                </div>
+                </div>}
 
                 {/* 4. Disaster Intelligence Category */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-850">
                   <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                    <span>4. Disaster Intelligence</span>
+                    <span>Storms & warnings</span>
                     <span className="text-[9px] text-amber-400">CRITICAL</span>
                   </div>
 
@@ -1582,39 +1540,13 @@ ${selectedCyclone.track
                   </button>
                 </div>
 
-                {/* Geospatial Provider Readiness Matrix */}
-                <div className="space-y-1 bg-slate-900/80 p-2.5 rounded-xl border border-slate-850 text-[10px]">
-                  <div className="text-slate-400 font-bold uppercase tracking-wider flex items-center justify-between mb-1">
-                    <span>PROVIDER READINESS</span>
-                    <span className="text-[9px] text-cyan-400">PHASE 4C</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Cesium ion 3D</span>
-                    <span className={`text-[9px] font-bold ${ionAccessToken && terrainEnabled ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {!ionAccessToken ? 'FLAT WGS84' : terrainEnabled ? 'ACTIVE (3D MESH)' : 'FLAT (OFF)'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Esri Satellite</span>
-                    <span className="text-[9px] font-bold text-emerald-400">ACTIVE (UNMETERED)</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">CARTO Dark</span>
-                    <span className={`text-[9px] font-bold ${cartoApiKey ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {cartoApiKey ? 'AUTH CLEAN' : 'WATERMARKED'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">RainViewer DWR</span>
-                    <span className="text-[9px] font-bold text-emerald-400">LIVE MOSAIC</span>
-                  </div>
-                </div>
+
               </div>
             )}
           </div>
 
           {/* Right: Collapsible Cyclone Intelligence Panel (Zoom Earth Inspired) */}
-          <div className="pointer-events-auto flex flex-col items-end">
+          <div className={`${isLayersOpen ? 'hidden md:flex' : 'flex'} pointer-events-auto flex-col items-end`}>
             {!isStormPanelOpen ? (
               <button
                 onClick={handleToggleStormPanel}
@@ -2044,7 +1976,7 @@ ${selectedCyclone.track
 
         {/* Bottom Floating Interactive Timeline & Camera Controls (Zoom Earth Style) */}
         <div className="globe-playback pointer-events-auto flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-2xl z-10">
-          
+
           {/* Left: Playback Controls */}
           <div className="flex items-center gap-2">
             <button

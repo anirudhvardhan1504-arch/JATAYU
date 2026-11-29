@@ -1,0 +1,58 @@
+JATAYU validation and repair report - 29 November 2026
+
+Source: https://github.com/rahulll-gif/JATAYU
+Base: main at 7f54973 (fresh clone; existing workspace copies untouched)
+Branch: fix/globe-layer-availability
+Environment: Windows, Node 24.16.0, npm 11.17.0
+
+Changes
+- Prebundle Cesium in Vite development mode: fixes the mersenne-twister default-export error that prevented the globe from loading.
+- Hide both CARTO globe selectors without VITE_CARTO_API_KEY. Browser verified unauthenticated globe tiles render API KEY REQUIRED. Preserve Esri Satellite, Esri Dark and OpenStreetMap.
+- Hide terrain when its token is absent; hide/disable it on provider errors and fall back to the flat globe.
+- Show radar only after metadata yields frames. Bound metadata requests to 8 seconds. Disable and hide radar if its tile provider fails.
+- Preserve NASA satellite imagery; disable and hide it if its provider fails. Replace the fixed 2023 date with yesterday UTC for ordinary viewing; historical storm viewing retains its event date. Label as daily imagery, not live clouds.
+- Remove the rainfall toggle that had no rendering implementation and the wind placeholder that only referred users to 2D. Their 2D implementations are unchanged.
+- Remove provider readiness diagnostics, credential setup instructions, phase labels and duplicate topbar zoom controls. Simplify globe loading text and layer headings.
+- Hide the historical-storm trigger while the mobile layer drawer is open to prevent horizontal crowding.
+- Move LayerSidebar state hook before its early return to fix reopening hook-order errors.
+- Remove unused drought variables that blocked TypeScript compilation.
+- Restore tested researcher permissions: researchers retain globe/research access but cannot trigger government/admin operational drills.
+- Serialize backend test files that share SQLite databases. Use fixed weather/DEM inputs for hazard assertions and isolated in-memory stores/authenticated sessions for SMS tests. All SMS delivery in the changed tests is simulated.
+- Update frontend SMS tests to exercise authorized responder access and require confirmation before invoking delivery.
+- Add globe availability and sidebar reopening regression coverage.
+- Apply compatible dependency updates: fast-xml-parser 5.12.1, maplibre-gl 5.24.1, qs 6.16.2, Vite 6.4.6, and related transitive patches (8 packages total).
+
+Verification
+- npm ci: completed.
+- npm run build: passed, backend runtime assets and frontend production bundle generated.
+- npm run typecheck: passed for both workspaces.
+- npm test: passed. Backend: 396 passed, 2 optional live checks skipped; frontend: 320 passed.
+- Optional live smoke checks: both passed (IMD LIVE_VERIFIED and Open-Meteo current weather). Total across standard and optional runs: 718 passed.
+- git diff --check: passed.
+- No lint script or lint configuration is provided by the repository; TypeScript checks were run instead.
+- Desktop browser (1280x720) and mobile (390x844): home data loading, globe entry/rendering, drag rotation, zoom, perspective, layer drawer, Esri dark selection, RainViewer overlay and NASA daily imagery verified. Mobile drawer checked after crowding correction. Missing-token terrain and CARTO options are absent; working layers remain visible.
+- Globe screenshots: globe-desktop-verified.jpg and globe-mobile-verified.jpg (local, excluded from commit).
+
+Initial failures resolved
+- Backend build failed with two TS6133 unused-variable errors.
+- Globe failed in the browser despite production compilation passing.
+- Restricted test execution initially produced local EACCES connection errors; rerun with local test-server access.
+- Shared SQLite databases caused concurrent suite failures.
+- Researcher role tests exposed an extra drill permission inconsistent with the denial contract.
+- SMS tests omitted authentication and confirmation and referenced retired Fast2SMS configuration.
+- Hazard tests assumed live weather/elevation requests would always succeed.
+- A fresh checkout had no dist/index.html; production-build-dependent Cesium tests require build first.
+
+Remaining findings / limits
+- npm audit after compatible fixes: 8 findings (1 moderate, 4 high, 3 critical), down from 11. Remaining dependency chains include Firebase/grpc, maplibre-gl and Vitest/tinypool/mocker; npm proposes breaking upgrades/downgrades. No forced migration applied.
+- Production build warns about chunks over 800 kB.
+- Key-backed CARTO/terrain success paths cannot be live-verified without their credentials. No secrets copied, printed or committed.
+- Failed optional layers recover on reopening/reloading the globe; this change does not add background retries.
+- NASA imagery contains normal daily swath gaps and is not a live cloud feed.
+- Live APIs may fail independently; no general guarantee of upstream availability.
+
+Publishing
+- Local commit prepared on fix/globe-layer-availability.
+- GitHub push rejected with HTTP 403: authenticated Git account TronX007 lacks push access to rahulll-gif/JATAYU. Connected GitHub account also reports read-only access.
+- No remote branch or PR created. Main was not modified.
+- A portable git-format-patch artifact is supplied beside the review checkout; apply with git am in an authorized checkout, push the branch, then open a PR against main.

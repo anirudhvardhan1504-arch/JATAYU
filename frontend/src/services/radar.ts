@@ -47,7 +47,7 @@ export interface RainViewerTimeline {
  */
 export async function getLatestRadarInfo(): Promise<RainViewerRadarInfo | null> {
   try {
-    const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+    const response = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
       console.warn(`RainViewer API returned status ${response.status}`);
       return null;
@@ -83,7 +83,7 @@ export async function getLatestRadarInfo(): Promise<RainViewerRadarInfo | null> 
  */
 export async function getRainViewerTimeline(): Promise<RainViewerTimeline | null> {
   try {
-    const response = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+    const response = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(8000) });
     if (!response || !response.ok) {
       return null;
     }
