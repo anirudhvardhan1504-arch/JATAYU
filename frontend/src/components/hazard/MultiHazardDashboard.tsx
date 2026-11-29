@@ -295,15 +295,12 @@ export const MultiHazardDashboard: React.FC<MultiHazardDashboardProps> = ({
                 <button
                   key={preset.name}
                   onClick={() => handleSelectPreset(preset)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 border ${
-                    isSelected
-                      ? 'bg-blue-600/30 text-blue-200 border-blue-500 shadow-sm shadow-blue-500/20'
-                      : 'bg-slate-800/80 text-slate-400 border-slate-700/80 hover:bg-slate-700/80 hover:text-slate-200'
-                  }`}
+                  aria-pressed={isSelected}
+                  className="hazard-zone-button px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border"
                   title={`${preset.state} — ${preset.description}`}
                 >
                   <span>{preset.name.split(' ')[0]}</span>
-                  <span className="text-[10px] opacity-60">({preset.state})</span>
+                  <span className="hazard-zone-state text-[10px]">({preset.state})</span>
                 </button>
               );
             })}

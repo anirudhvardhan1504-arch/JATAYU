@@ -46,3 +46,14 @@
 .app-root .app-shell[data-theme=dark] .refined-place-input input { background:transparent!important; color:#ecf5f3!important; box-shadow:none; }
 .app-root .app-shell[data-theme=dark] .refined-place-input:focus-within { border-color:#9de1c0!important; box-shadow:0 0 0 2px #9de1c033; }
 .app-root .app-shell[data-theme=dark] .refined-search-results :is(button,p) { color:#dce8e7!important; }
+
+/* Keep municipal-zone labels readable in every interaction state. */
+.app-root .app-shell .hazard-zone-button { background:#f1f6f4; color:#33574e; border-color:#b8cec5; }
+.app-root .app-shell .hazard-zone-button:is(:hover,:focus-visible) { background:#dcece3; color:#214c3b; border-color:#6f9d85; }
+.app-root .app-shell .hazard-zone-button[aria-pressed=true] { background:#cfe5d9; color:#1e5039; border-color:#59876e; }
+.app-root .app-shell .hazard-zone-button:focus-visible { outline:2px solid #397859; outline-offset:2px; }
+.app-root .app-shell .hazard-zone-state { color:inherit; opacity:1; }
+.app-root .app-shell[data-theme=dark] .hazard-zone-button { background:#1b3035; color:#d4e5df; border-color:#49656a; }
+.app-root .app-shell[data-theme=dark] .hazard-zone-button:is(:hover,:focus-visible) { background:#34564a; color:#f0faf3; border-color:#82b49a; }
+.app-root .app-shell[data-theme=dark] .hazard-zone-button[aria-pressed=true] { background:#365e4b; color:#effaf2; border-color:#94c4a6; }
+.app-root .app-shell[data-theme=dark] .hazard-zone-button:focus-visible { outline-color:#a1d9b6; }
